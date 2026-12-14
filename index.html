@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Montserloyum Arcade | 5 Mini Oyun</title>
+    <style>
+        :root {
+            --bg-dark: #090a0f;
+            --card-bg: #131622;
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --accent: #ff007f;
+            --success: #00e676;
+            --text: #ffffff;
+            --text-muted: #8b9bb4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #161b2e 0%, var(--bg-dark) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        header {
+            width: 100%;
+            padding: 20px;
+            text-align: center;
+            background: rgba(19, 22, 34, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 242, 254, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ANA MENÜ */
+        #menu-screen {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .game-card:hover, .game-card:active {
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: 0 8px 25px rgba(0, 242, 254, 0.15);
+        }
+
+        .game-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            width: fit-content;
+        }
+
+        .badge-reflex { background: rgba(255, 0, 127, 0.2); color: #ff4da6; }
+        .badge-strategy { background: rgba(0, 242, 254, 0.2); color: #00f2fe; }
+        .badge-physics { background: rgba(0, 230, 118, 0.2); color: #00e676; }
+        .badge-memory { background: rgba(255, 193, 7, 0.2); color: #ffd54f; }
+
+        .game-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .game-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+
+        .play-btn {
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            color: #000;
+            font-weight: 800;
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        /* OYUN EKRANI */
+        #game-screen {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            padding: 15px;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            background: var(--card-bg);
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .score-box {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        canvas {
+            background: #0d1017;
+            border-radius: 16px;
+            border: 2px solid rgba(0, 242, 254, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-width: 100%;
+            touch-action: none;
+        }
+
+        #dom-game-container {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .controls-hint {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* OYUN 4: SİBER HAFIZA IZGARASI */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 360px;
+            aspect-ratio: 1;
+            margin-top: 10px;
+        }
+
+        .mem-tile {
+            background: #1a1f33;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mem-tile.active {
+            background: var(--primary);
+            box-shadow: 0 0 20px var(--primary);
+            border-color: #fff;
+            transform: scale(0.95);
+        }
+
+        .mem-tile.wrong {
+            background: var(--accent);
+            box-shadow: 0 0 20px var(--accent);
+        }
+
+        /* OYUN 5: KULE SAVUNMA / ÇEKİRDEK KORUMA KONTROLLERİ */
+        .skill-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--primary);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .skill-btn:disabled {
+            opacity: 0.4;
+            border-color: var(--text-muted);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>MONTSERLOYUM ARCADE</h1>
+        <div class="subtitle">Özel Tasarım 5 Mini Oyun Platformu</div>
+    </header>
+
+    <!-- ANA MENÜ -->
+    <div id="menu-screen">
+        <div class="game-card" onclick="startGame(1)">
+            <div>
+                <span class="game-badge badge-physics">Fizik & Yerçekimi</span>
+                <div class="game-title">1. Yerçekimi Kırıcı</div>
+                <div class="game-desc">Ekrana dokunarak yerçekimini tersine çevir! Lazer tuzaklarından kaç, enerji kürelerini topla ve hızlandıkça hayatta kal.</div>
+            </div>
+            <div class="play-btn">OYNA</div>
+        </div>
+
+        <div class="game-card" onclick="startGame(2)">
+            <div>
+                <span class="game-badge badge-reflex">Refleks & Yörünge</span>
+                <div class="game-title">2. Yörünge Muhafızı</div>
+                <div class="game-desc">Çekirdeğin etrafında dönen kalkanı parmağınla yönlendir. Dışarıdan gelen meteorları sektir, ancak yeşil şifa dalgalarını içeri al!</div>
+            </div>
+            <div class="play-btn">OYNA</div>
+        </div>
+
+        <div class="game-card" onclick="startGame(3)">
+            <div>
+                <span class="game-badge badge-strategy">Strateji & Aksiyon</span>
+                <div class="game-title">3. Neon Siber Yılan</div>
+                <div class="game-desc">Klasik yılanın modern hali! Haritada beliren bombalara çarpmadan enerji çekirdeklerini yut ve çarpanını katla.</div>
+            </div>
+            <div class="play-btn">OYNA</div>
+        </div>
+
+        <div class="game-card" onclick="startGame(4)">
+            <div>
+                <span class="game-badge badge-memory">Zeka & Hafıza</span>
+                <div class="game-title">4. Siber Matris</div>
+                <div class="game-desc">Sistemin yaktığı neon karelerin sırasını aklında tut ve hatasız tekrarla. Her seviyede matris hızlanır ve karmaşıklaşır.</div>
+            </div>
+            <div class="play-btn">OYNA</div>
+        </div>
+
+        <div class="game-card" onclick="startGame(5)">
+            <div>
+                <span class="game-badge badge-strategy">Hayatta Kalma</span>
+                <div class="game-title">5. Çekirdek Savunması</div>
+                <div class="game-desc">Düşman dalgaları merkezdeki reaktöre saldırıyor! Dokunarak plazma ateşi aç, biriken enerjinle Şok Dalgası patlat.</div>
+            </div>
+            <div class="play-btn">OYNA</div>
+        </div>
+    </div>
+
+    <!-- OYUN EKRANI -->
+    <div id="game-screen">
+        <div class="top-bar">
+            <button class="back-btn" onclick="returnToMenu()">← Menüye Dön</button>
+            <div id="current-game-title" style="font-weight: 700;">Oyun</div>
+            <div class="score-box" id="score-display">Skor: 0</div>
+        </div>
+
+        <canvas id="gameCanvas" width="360" height="480"></canvas>
+        <div id="dom-game-container"></div>
+        <div class="controls-hint" id="controls-hint"></div>
+    </div>
+
+    <script>
+        const menuScreen = document.getElementById('menu-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const domContainer = document.getElementById('dom-game-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const titleDisplay = document.getElementById('current-game-title');
+        const hintDisplay = document.getElementById('controls-hint');
+
+        let activeGameId = null;
+        let animationFrameId = null;
+        let gameIntervalId = null;
+        let score = 0;
+        let isGameOver = false;
+
+        function updateScore(newScore) {
+            score = newScore;
+            scoreDisplay.innerText = `Skor: ${score}`;
+        }
+
+        function stopAllLoops() {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            if (gameIntervalId) clearInterval(gameIntervalId);
+            canvas.onpointerdown = null;
+            canvas.onpointermove = null;
+            window.onkeydown = null;
+        }
+
+        function returnToMenu() {
+            stopAllLoops();
+            activeGameId = null;
+            gameScreen.style.display = 'none';
+            menuScreen.style.display = 'grid';
+        }
+
+        function startGame(id) {
+            stopAllLoops();
+            activeGameId = id;
+            isGameOver = false;
+            updateScore(0);
+
+            menuScreen.style.display = 'none';
+            gameScreen.style.display = 'flex';
+            canvas.style.display = 'block';
+            domContainer.style.display = 'none';
+            domContainer.innerHTML = '';
+
+            if (id === 1) initGravityBreaker();
+            else if (id === 2) initOrbitGuard();
+            else if (id === 3) initCyberSnake();
+            else if (id === 4) initCyberMatrix();
+            else if (id === 5) initCoreDefense();
+        }
+
+        function drawGameOver(subtext = "Tekrar oynamak için ekrana dokun") {
+            isGameOver = true;
+            ctx.fillStyle = "rgba(9, 10, 15, 0.85)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#ff007f";
+            ctx.font = "bold 32px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("OYUN BİTTİ!", canvas.width / 2, canvas.height / 2 - 20);
+
+            ctx.fillStyle = "#00f2fe";
+            ctx.font = "bold 22px sans-serif";
+            ctx.fillText(`Toplam Skor: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
+
+            ctx.fillStyle = "#8b9bb4";
+            ctx.font = "14px sans-serif";
+            ctx.fillText(subtext, canvas.width / 2, canvas.height / 2 + 60);
+        }
+
+        /* ==========================================
+           OYUN 1: YERÇEKİMİ KIRICI (GRAVITY BREAKER)
+           ========================================== */
+        function initGravityBreaker() {
+            titleDisplay.innerText = "Yerçekimi Kırıcı";
+            hintDisplay.innerText = "Yerçekimini tersine çevirmek için ekrana dokun veya Boşluk tuşuna bas!";
+
+            let player = { x: 60, y: 240, size: 18, vy: 0, gravity: 0.45, dir: 1 };
+            let obstacles = [];
+            let orbs = [];
+            let speed = 4;
+            let frame = 0;
+
+            function flipGravity() {
+                if (isGameOver) { startGame(1); return; }
+                player.dir *= -1;
+                player.vy = player.dir * 3;
+            }
+
+            canvas.onpointerdown = flipGravity;
+            window.onkeydown = (e) => { if (e.code === 'Space') flipGravity(); };
+
+            function loop() {
+                if (isGameOver) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                frame++;
+
+                ctx.fillStyle = "#ff007f";
+                ctx.fillRect(0, 0, canvas.width, 12);
+                ctx.fillRect(0, canvas.height - 12, canvas.width, 12);
+
+                player.vy += player.gravity * player.dir;
+                player.y += player.vy;
+
+                if (player.y <= 12 || player.y + player.size >= canvas.height - 12) {
+                    drawGameOver();
+                    return;
+                }
+
+                ctx.fillStyle = "#00f2fe";
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = "#00f2fe";
+                ctx.fillRect(player.x, player.y, player.size, player.size);
+                ctx.shadowBlur = 0;
+
+                if (frame % 75 === 0) {
+                    let isTop = Math.random() > 0.5;
+                    let h = 100 + Math.random() * 140;
+                    obstacles.push({
+                        x: canvas.width,
+                        y: isTop ? 12 : canvas.height - 12 - h,
+                        w: 22,
+                        h: h
+                    });
+                    orbs.push({
+                        x: canvas.width + 11,
+                        y: isTop ? h + 60 : canvas.height - h - 60,
+                        r: 8,
+                        collected: false
+                    });
+                    speed += 0.1;
+                }
+
+                ctx.fillStyle = "#ff007f";
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    let obs = obstacles[i];
+                    obs.x -= speed;
+                    ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+                    if (player.x < obs.x + obs.w && player.x + player.size > obs.x &&
+                        player.y < obs.y + obs.h && player.y + player.size > obs.y) {
+                        drawGameOver();
+                        return;
+                    }
+                    if (obs.x + obs.w < 0) {
+                        obstacles.splice(i, 1);
+                        updateScore(score + 10);
+                    }
+                }
+
+                for (let i = orbs.length - 1; i >= 0; i--) {
+                    let orb = orbs[i];
+                    orb.x -= speed;
+                    if (!orb.collected) {
+                        ctx.beginPath();
+                        ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+                        ctx.fillStyle = "#00e676";
+                        ctx.fill();
+
+                        let dx = (player.x + player.size/2) - orb.x;
+                        let dy = (player.y + player.size/2) - orb.y;
+                        if (Math.hypot(dx, dy) < player.size/2 + orb.r) {
+                            orb.collected = true;
+                            updateScore(score + 25);
+                        }
+                    }
+                    if (orb.x < -20) orbs.splice(i, 1);
+                }
+
+                animationFrameId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        /* ==========================================
+           OYUN 2: YÖRÜNGE MUHAFIZI (ORBIT GUARD)
+           ========================================== */
+        function initOrbitGuard() {
+            titleDisplay.innerText = "Yörünge Muhafızı";
+            hintDisplay.innerText = "Kalkanı döndürmek için parmağını/fareni ekranda gezdir! Yeşil küreleri içeri al.";
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const shieldRadius = 65;
+            let shieldAngle = 0;
+            let coreHealth = 100;
+            let projectiles = [];
+            let frame = 0;
+
+            canvas.onpointermove = (e) => {
+                if (isGameOver) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+                const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+                shieldAngle = Math.atan2(y - cy, x - cx);
+            };
+
+            canvas.onpointerdown = (e) => {
+                if (isGameOver) { startGame(2); return; }
+                canvas.onpointermove(e);
+            };
+
+            function loop() {
+                if (isGameOver) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                frame++;
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, shieldRadius, 0, Math.PI * 2);
+                ctx.strokeStyle = "rgba(255,255,255,0.1)";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+                ctx.fillStyle = coreHealth > 40 ? "#00f2fe" : "#ff007f";
+                ctx.fill();
+                ctx.fillStyle = "#000";
+                ctx.font = "bold 13px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(`${coreHealth}%`, cx, cy + 5);
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, shieldRadius, shieldAngle - 0.65, shieldAngle + 0.65);
+                ctx.strokeStyle = "#00f2fe";
+                ctx.lineWidth = 8;
+                ctx.lineCap = "round";
+                ctx.stroke();
+
+                if (frame % Math.max(25, 65 - Math.floor(score / 50)) === 0) {
+                    let angle = Math.random() * Math.PI * 2;
+                    let dist = 280;
+                    let isHeal = Math.random() < 0.22;
+                    projectiles.push({
+                        x: cx + Math.cos(angle) * dist,
+                        y: cy + Math.sin(angle) * dist,
+                        angle: angle,
+                        speed: 2.2 + Math.min(2.5, score / 400),
+                        isHeal: isHeal
+                    });
+                }
+
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    let p = projectiles[i];
+                    p.x -= Math.cos(p.angle) * p.speed;
+                    p.y -= Math.sin(p.angle) * p.speed;
+
+                    let dist = Math.hypot(p.x - cx, p.y - cy);
+
+                    if (Math.abs(dist - shieldRadius) < 8) {
+                        let pAngle = Math.atan2(p.y - cy, p.x - cx);
+                        let diff = Math.atan2(Math.sin(pAngle - shieldAngle), Math.cos(pAngle - shieldAngle));
+                        if (Math.abs(diff) < 0.72) {
+                            if (!p.isHeal) updateScore(score + 15);
+                            projectiles.splice(i, 1);
+                            continue;
+                        }
+                    }
+
+                    if (dist < 28) {
+                        if (p.isHeal) {
+                            coreHealth = Math.min(100, coreHealth + 15);
+                            updateScore(score + 30);
+                        } else {
+                            coreHealth -= 25;
+                            if (coreHealth <= 0) {
+                                drawGameOver();
+                                return;
+                            }
+                        }
+                        projectiles.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+                    ctx.fillStyle = p.isHeal ? "#00e676" : "#ff007f";
+                    ctx.fill();
+                }
+
+                animationFrameId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        /* ==========================================
+           OYUN 3: NEON SİBER YILAN (CYBER SNAKE)
+           ========================================== */
+        function initCyberSnake() {
+            titleDisplay.innerText = "Neon Siber Yılan";
+            hintDisplay.innerText = "Yön değiştirmek için ekranda parmağını kaydır veya yön tuşlarını kullan! Kırmızı mayınlardan kaç.";
+
+            const grid = 20;
+            const cols = canvas.width / grid;
+            const rows = canvas.height / grid;
+
+            let snake = [{x: 8, y: 10}, {x: 7, y: 10}, {x: 6, y: 10}];
+            let dx = 1, dy = 0;
+            let nextDx = 1, nextDy = 0;
+            let food = spawnItem();
+            let mines = [spawnItem(), spawnItem()];
+            let touchStartX = 0, touchStartY = 0;
+
+            function spawnItem() {
+                return {
+                    x: Math.floor(Math.random() * cols),
+                    y: Math.floor(Math.random() * rows)
+                };
+            }
+
+            canvas.onpointerdown = (e) => {
+                if (isGameOver) { startGame(3); return; }
+                touchStartX = e.clientX;
+                touchStartY = e.clientY;
+            };
+
+            canvas.onpointermove = (e) => {
+                if (!touchStartX || !touchStartY) return;
+                let diffX = e.clientX - touchStartX;
+                let diffY = e.clientY - touchStartY;
+                if (Math.abs(diffX) > 20 || Math.abs(diffY) > 20) {
+                    if (Math.abs(diffX) > Math.abs(diffY)) {
+                        if (diffX > 0 && dx !== -1) { nextDx = 1; nextDy = 0; }
+                        else if (diffX < 0 && dx !== 1) { nextDx = -1; nextDy = 0; }
+                    } else {
+                        if (diffY > 0 && dy !== -1) { nextDx = 0; nextDy = 1; }
+                        else if (diffY < 0 && dy !== 1) { nextDx = 0; nextDy = -1; }
+                    }
+                    touchStartX = 0;
+                    touchStartY = 0;
+                }
+            };
+
+            window.onkeydown = (e) => {
+                if (e.key === 'ArrowUp' && dy !== 1) { nextDx = 0; nextDy = -1; }
+                if (e.key === 'ArrowDown' && dy !== -1) { nextDx = 0; nextDy = 1; }
+                if (e.key === 'ArrowLeft' && dx !== 1) { nextDx = -1; nextDy = 0; }
+                if (e.key === 'ArrowRight' && dx !== -1) { nextDx = 1; nextDy = 0; }
+            };
+
+            gameIntervalId = setInterval(() => {
+                if (isGameOver) return;
+                dx = nextDx; dy = nextDy;
+
+                let head = { x: (snake[0].x + dx + cols) % cols, y: (snake[0].y + dy + rows) % rows };
+
+                if (snake.some(s => s.x === head.x && s.y === head.y) ||
+                    mines.some(m => m.x === head.x && m.y === head.y)) {
+                    drawGameOver();
+                    return;
+                }
+
+                snake.unshift(head);
+
+                if (head.x === food.x && head.y === food.y) {
+                    updateScore(score + 20);
+                    food = spawnItem();
+                    if (score % 60 === 0 && mines.length < 8) mines.push(spawnItem());
+                } else {
+                    snake.pop();
+                }
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = "#00e676";
+                ctx.beginPath();
+                ctx.arc(food.x * grid + grid/2, food.y * grid + grid/2, grid/2.5, 0, Math.PI*2);
+                ctx.fill();
+
+                ctx.fillStyle = "#ff007f";
+                mines.forEach(m => {
+                    ctx.fillRect(m.x * grid + 3, m.y * grid + 3, grid - 6, grid - 6);
+                });
+
+                snake.forEach((part, idx) => {
+                    ctx.fillStyle = idx === 0 ? "#ffffff" : "#00f2fe";
+                    ctx.fillRect(part.x * grid + 1, part.y * grid + 1, grid - 2, grid - 2);
+                });
+
+            }, 115);
+        }
+
+        /* ==========================================
+           OYUN 4: SİBER MATRİS (HAFIZA OYUNU)
+           ========================================== */
+        function initCyberMatrix() {
+            titleDisplay.innerText = "Siber Matris";
+            hintDisplay.innerText = "Sistemin yaktığı karelerin sırasını izle ve aynı sırayla dokun!";
+
+            canvas.style.display = 'none';
+            domContainer.style.display = 'flex';
+
+            let sequence = [];
+            let playerStep = 0;
+            let isShowing = false;
+
+            const gridEl = document.createElement('div');
+            gridEl.className = 'memory-grid';
+            const tiles = [];
+
+            for (let i = 0; i < 16; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'mem-tile';
+                tile.onclick = () => handleTileClick(i);
+                gridEl.appendChild(tile);
+                tiles.push(tile);
+            }
+
+            const statusText = document.createElement('div');
+            statusText.style.marginTop = '15px';
+            statusText.style.fontWeight = '700';
+            statusText.style.color = '#00f2fe';
+            statusText.innerText = 'Hazırlan...';
+
+            domContainer.appendChild(gridEl);
+            domContainer.appendChild(statusText);
+
+            function nextRound() {
+                playerStep = 0;
+                isShowing = true;
+                statusText.innerText = `Seviye ${sequence.length + 1}: İzle...`;
+                sequence.push(Math.floor(Math.random() * 16));
+
+                let i = 0;
+                const interval = setInterval(() => {
+                    const idx = sequence[i];
+                    tiles[idx].classList.add('active');
+                    setTimeout(() => tiles[idx].classList.remove('active'), 350);
+                    i++;
+                    if (i >= sequence.length) {
+                        clearInterval(interval);
+                        setTimeout(() => {
+                            isShowing = false;
+                            statusText.innerText = 'Sıra Sende!';
+                        }, 400);
+                    }
+                }, 600);
+            }
+
+            function handleTileClick(idx) {
+                if (isShowing || isGameOver) return;
+
+                tiles[idx].classList.add('active');
+                setTimeout(() => tiles[idx].classList.remove('active'), 200);
+
+                if (idx === sequence[playerStep]) {
+                    playerStep++;
+                    if (playerStep === sequence.length) {
+                        updateScore(score + sequence.length * 15);
+                        statusText.innerText = 'Harika! Sonraki seviye...';
+                        setTimeout(nextRound, 800);
+                    }
+                } else {
+                    isGameOver = true;
+                    tiles[idx].classList.add('wrong');
+                    statusText.style.color = '#ff007f';
+                    statusText.innerText = `Hatalı Dokunuş! Final Skoru: ${score} (Yeniden oynamak için tıkla)`;
+                    statusText.onclick = () => startGame(4);
+                }
+            }
+
+            setTimeout(nextRound, 600);
+        }
+
+        /* ==========================================
+           OYUN 5: ÇEKİRDEK SAVUNMASI (CORE DEFENSE)
+           ========================================== */
+        function initCoreDefense() {
+            titleDisplay.innerText = "Çekirdek Savunması";
+            hintDisplay.innerText = "Düşmanlara dokunarak plazma ateşi aç! Enerji %100 olunca Şok Dalgası kullan.";
+
+            domContainer.style.display = 'flex';
+            const shockBtn = document.createElement('button');
+            shockBtn.className = 'skill-btn';
+            shockBtn.innerText = '⚡ ŞOK DALGASI (%0)';
+            shockBtn.disabled = true;
+            domContainer.appendChild(shockBtn);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            let bullets = [];
+            let enemies = [];
+            let energy = 0;
+            let frame = 0;
+
+            shockBtn.onclick = () => {
+                if (energy < 100 || isGameOver) return;
+                energy = 0;
+                shockBtn.innerText = '⚡ ŞOK DALGASI (%0)';
+                shockBtn.disabled = true;
+                updateScore(score + enemies.length * 10);
+                enemies = [];
+            };
+
+            canvas.onpointerdown = (e) => {
+                if (isGameOver) { startGame(5); return; }
+                const rect = canvas.getBoundingClientRect();
+                const tx = (e.clientX - rect.left) * (canvas.width / rect.width);
+                const ty = (e.clientY - rect.top) * (canvas.height / rect.height);
+                const angle = Math.atan2(ty - cy, tx - cx);
+
+                bullets.push({
+                    x: cx, y: cy,
+                    vx: Math.cos(angle) * 7,
+                    vy: Math.sin(angle) * 7
+                });
+            };
+
+            function loop() {
+                if (isGameOver) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                frame++;
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+                ctx.fillStyle = "#00f2fe";
+                ctx.fill();
+
+                if (frame % Math.max(25, 60 - Math.floor(score / 80)) === 0) {
+                    let angle = Math.random() * Math.PI * 2;
+                    let isTank = Math.random() < 0.25;
+                    enemies.push({
+                        x: cx + Math.cos(angle) * 290,
+                        y: cy + Math.sin(angle) * 290,
+                        speed: isTank ? 0.9 : 1.6,
+                        hp: isTank ? 3 : 1,
+                        r: isTank ? 16 : 10
+                    });
+                }
+
+                ctx.fillStyle = "#ffd54f";
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    let b = bullets[i];
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+                        bullets.splice(i, 1);
+                    }
+                }
+
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    let en = enemies[i];
+                    let angle = Math.atan2(cy - en.y, cx - en.x);
+                    en.x += Math.cos(angle) * en.speed;
+                    en.y += Math.sin(angle) * en.speed;
+
+                    if (Math.hypot(en.x - cx, en.y - cy) < en.r + 20) {
+                        drawGameOver();
+                        return;
+                    }
+
+                    for (let j = bullets.length - 1; j >= 0; j--) {
+                        let b = bullets[j];
+                        if (Math.hypot(en.x - b.x, en.y - b.y) < en.r + 4) {
+                            bullets.splice(j, 1);
+                            en.hp--;
+                            if (en.hp <= 0) {
+                                enemies.splice(i, 1);
+                                updateScore(score + 15);
+                                energy = Math.min(100, energy + 15);
+                                shockBtn.innerText = `⚡ ŞOK DALGASI (%${energy})`;
+                                if (energy >= 100) shockBtn.disabled = false;
+                            }
+                            break;
+                        }
+                    }
+
+                    if (enemies[i]) {
+                        ctx.beginPath();
+                        ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
+                        ctx.fillStyle = en.hp > 1 ? "#ff9100" : "#ff007f";
+                        ctx.fill();
+                    }
+                }
+
+                animationFrameId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+    </script>
+</body>
+</html>
